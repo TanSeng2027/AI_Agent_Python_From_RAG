@@ -105,22 +105,21 @@ def test_multi_step_chain():
     assert events[-1].data["tools_used"] == ["add", "add"]
 
 
-def test_guardrail_auto_search_when_model_skips_tools():
+def test_text_answer_ends_the_loop():
+    """Mô hình trả lời bằng văn bản ngay -> đó là câu trả lời cuối, không tự tra sổ tay."""
     reg = make_registry()
-    llm = FakeLLM([ChatReply("Bịa: dưới 2,0 là bị cảnh báo."),
-                   ChatReply("Theo sổ tay: dưới 1,0 (Điều 12, trang 21).")])
+    llm = FakeLLM([ChatReply("Bị cảnh báo nếu điểm TB dưới 1,0.")])
     res = Agent(llm, reg).run("Khi nào bị cảnh báo học vụ?")
-    assert reg.search_calls == ["Khi nào bị cảnh báo học vụ?"]
-    assert "Theo sổ tay" in res.answer
-    assert any(s["type"] == "guardrail" for s in res.steps)
-    # câu trả lời bịa không được gửi lại cho LLM
-    assert all("Bịa" not in str(m) for m in llm.calls[1]["messages"])
+    assert res.answer == "Bị cảnh báo nếu điểm TB dưới 1,0."
+    assert reg.search_calls == [] and res.tools_used == []
+    assert len(llm.calls) == 1 and res.llm_calls == 1
+    assert not any(s["type"] == "guardrail" for s in res.steps)
 
 
-def test_no_auto_search_for_small_talk_or_when_disabled():
+def test_small_talk_answered_directly():
     reg = make_registry()
     assert Agent(FakeLLM([ChatReply("Chào bạn!")]), reg).run("Xin chào").answer == "Chào bạn!"
-    assert Agent(FakeLLM([ChatReply("5")]), reg, auto_search=False).run("2+3?").answer == "5"
+    assert Agent(FakeLLM([ChatReply("5")]), reg).run("2+3?").answer == "5"
     assert reg.search_calls == []
 
 
@@ -164,7 +163,7 @@ def test_history_is_trimmed_and_passed():
     llm = FakeLLM([ChatReply("ok")])
     history = [{"role": "user", "content": f"q{i}"} if i % 2 == 0 else
                {"role": "assistant", "content": f"a{i}"} for i in range(10)]
-    Agent(llm, reg, auto_search=False, condense=False).run("Thế còn năm 2?", history)
+    Agent(llm, reg, condense=False).run("Thế còn năm 2?", history)
     msgs = llm.calls[0]["messages"]
     assert msgs[0]["role"] == "system" and msgs[-1]["content"] == "Thế còn năm 2?"
     assert len(msgs) == 1 + 6 + 1                    # 3 lượt gần nhất
@@ -211,18 +210,16 @@ def test_search_without_index(fake_rag, monkeypatch):
 
 
 # ------------------------------------------------------------ các lỗi đã sửa (v3.1)
-def test_guardrail_not_bypassed_by_unknown_or_failed_tool():
-    """Gọi tool bịa tên rồi trả lời luôn -> vẫn phải tự tra sổ tay (trước đây bị lọt)."""
+def test_unknown_tool_is_recorded_as_failed():
+    """Gọi tool bịa tên: ghi vào tools_failed, lỗi gửi lại cho LLM, không tự tra sổ tay."""
     reg = make_registry()
     llm = FakeLLM([ChatReply(tool_calls=[ToolCall("tra_cuu", {"q": "học phí"})]),
-                   ChatReply("Học phí là 10 triệu (bịa)."),
-                   ChatReply("Theo sổ tay ... (Điều 12, trang 21).")])
+                   ChatReply("Mình chưa tìm được thông tin học phí.")])
     res = Agent(llm, reg).run("Học phí mỗi tín chỉ bao nhiêu?")
-    assert reg.search_calls == ["Học phí mỗi tín chỉ bao nhiêu?"]
-    assert res.answer.startswith("Theo sổ tay")
-    assert res.tools_used == ["search_handbook"] and res.tools_failed == ["tra_cuu"]
-    guard = [s for s in res.steps if s["type"] == "guardrail"]
-    assert guard and "thành công" in guard[0]["data"]["message"]
+    assert res.tools_failed == ["tra_cuu"] and res.tools_used == []
+    assert reg.search_calls == []
+    assert res.answer == "Mình chưa tìm được thông tin học phí."
+    assert llm.calls[1]["messages"][-1]["role"] == "tool"
 
 
 def test_tool_with_bad_arguments_counts_as_failed():
@@ -233,10 +230,10 @@ def test_tool_with_bad_arguments_counts_as_failed():
     res = Agent(llm, reg).run("2+1?")
     assert res.tools_used == ["add"] and res.tools_failed == ["add"]
     assert res.tool_calls == [{"name": "add", "arguments": {"a": 2, "b": 1}}]
-    assert reg.search_calls == []                    # đã có tool thành công -> không tự tra
+    assert reg.search_calls == []
 
 
-def test_successful_calculation_tool_is_enough_grounding():
+def test_calculation_tool_then_answer():
     reg = make_registry()
     llm = FakeLLM([ChatReply(tool_calls=[ToolCall("add", {"a": 1, "b": 1})]),
                    ChatReply("Bằng 2.")])
@@ -263,7 +260,7 @@ def test_history_carries_previous_tool_calls():
                {"role": "assistant", "content": "Em bị cảnh báo. " + "x" * 3000,
                 "tool_calls": [{"name": "check_academic_warning",
                                 "arguments": {"cumulative_gpa": 1.3, "study_year": 2}}]}]
-    Agent(llm, reg, auto_search=False, condense=False).run("Nếu em là năm 3 thì sao?", history)
+    Agent(llm, reg, condense=False).run("Nếu em là năm 3 thì sao?", history)
     prev = llm.calls[0]["messages"][2]["content"]
     assert prev.startswith("Em bị cảnh báo")
     assert '"cumulative_gpa": 1.3' in prev and "check_academic_warning" in prev
@@ -295,8 +292,8 @@ def test_normalize_query_maps_slang_to_handbook_terms():
     assert rc.normalize_query("gpax") == "gpax"                            # không khớp giữa từ
 
 
-def test_list_documents_alone_is_not_grounding():
-    """Chỉ gọi list_documents rồi trả lời -> vẫn phải tự tra sổ tay."""
+def test_list_documents_then_answer():
+    """Gọi list_documents rồi trả lời -> câu trả lời cuối, không tự tra sổ tay."""
     reg = make_registry()
 
     @reg.tool
@@ -305,12 +302,11 @@ def test_list_documents_alone_is_not_grounding():
         return "- QUY CHẾ ĐÀO TẠO (từ trang 8)"
 
     llm = FakeLLM([ChatReply(tool_calls=[ToolCall("list_documents", {})]),
-                   ChatReply("Ban cán sự lớp có nhiệm vụ: 1. Quy chế đào tạo ... (bịa)"),
-                   ChatReply("Theo sổ tay ... (Điều 24, trang 70).")])
-    res = Agent(llm, reg).run("Ban cán sự lớp có nhiệm vụ gì?")
-    assert reg.search_calls == ["Ban cán sự lớp có nhiệm vụ gì?"]
-    assert res.answer.startswith("Theo sổ tay")
-    assert res.tools_used == ["list_documents", "search_handbook"]
+                   ChatReply("Sổ tay gồm Quy chế đào tạo (từ trang 8).")])
+    res = Agent(llm, reg).run("Sổ tay gồm những văn bản nào?")
+    assert reg.search_calls == []
+    assert res.tools_used == ["list_documents"]
+    assert res.answer == "Sổ tay gồm Quy chế đào tạo (từ trang 8)."
 
 
 def test_merge_context_joins_list_items_of_one_article():
@@ -439,7 +435,7 @@ def test_follow_up_is_rewritten_and_history_not_sent_to_agent():
     reg = make_registry()
     llm = FakeLLM([ChatReply("6,5 điểm thang 10 quy ra thang 4 là bao nhiêu?"),
                    ChatReply("ok")])
-    events = list(Agent(llm, reg, auto_search=False).stream("Còn 6,5 điểm thì sao?", HISTORY_78))
+    events = list(Agent(llm, reg).stream("Còn 6,5 điểm thì sao?", HISTORY_78))
     prompt = llm.calls[0]["messages"][0]["content"]          # lời gọi viết lại câu hỏi
     assert llm.calls[0]["tools"] is None
     assert "Còn 6,5 điểm thì sao?" in prompt and "7,8 là B+" in prompt

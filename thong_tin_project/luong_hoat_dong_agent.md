@@ -85,10 +85,7 @@ flowchart TD
     H --> I[messages += role=tool]
     H2 --> I
     I --> F
-    F -- "trả lời bằng văn bản" --> J{Đã có công cụ nào<br/>chạy thành công?}
-    J -- "có / câu chào hỏi /<br/>đã tự tra 1 lần" --> K[Câu trả lời cuối]
-    J -- "chưa" --> L[Guardrail: bỏ câu trả lời,<br/>tự gọi search_handbook]
-    L --> I
+    F -- "trả lời bằng văn bản" --> K[Câu trả lời cuối]
     F -- "hết max_steps (6)" --> M[FORCE_ANSWER_PROMPT,<br/>gọi LLM không kèm tool] --> K
     K --> N[yield answer, done<br/>→ NDJSON → Streamlit hiển thị]
 ```
@@ -156,8 +153,8 @@ Kết quả được phân loại:
 
 | Kết quả | Ghi vào | Ý nghĩa |
 |---|---|---|
-| `ok=True` | `tools_used`, `tool_calls` | Công cụ chạy thành công, câu trả lời **có căn cứ** |
-| `ok=False` | `tools_failed` | Sai tên, sai tham số, lỗi, gọi lặp: **chưa** có căn cứ |
+| `ok=True` | `tools_used`, `tool_calls` | Công cụ chạy thành công |
+| `ok=False` | `tools_failed` | Sai tên, sai tham số, lỗi, gọi lặp |
 
 Nếu kết quả có `data["hits"]` (đoạn sổ tay), các đoạn được gom vào `sources` để giao diện hiển thị nguồn. Nội dung gửi lại LLM bị cắt còn tối đa 6000 ký tự.
 
@@ -167,8 +164,7 @@ Kết quả được nối vào `messages` dưới dạng `{"role": "tool", "too
 
 ### Bước 5 – Kết thúc
 
-- **Bình thường:** LLM trả lời bằng văn bản và đã có ít nhất một công cụ chạy thành công. Câu đó là câu trả lời cuối.
-- **Guardrail tự tra cứu:** xem mục 6.
+- **Bình thường:** LLM trả lời bằng văn bản (không gọi công cụ). Câu đó là câu trả lời cuối.
 - **Hết `max_steps` (mặc định 6):** thêm `FORCE_ANSWER_PROMPT` rồi gọi LLM **không kèm danh sách công cụ**, buộc mô hình trả lời bằng những gì đã có.
 
 Cuối cùng phát hai sự kiện: `answer` (nội dung) và `done` (`tools_used`, `tools_failed`, `tool_calls`, `sources`, `llm_calls`, `elapsed`, `model`).
@@ -223,9 +219,7 @@ Schema thật gửi cho Ollama:
 
 | Vấn đề của Qwen 3B | Cách `core.py` xử lý |
 |---|---|
-| Trả lời luôn bằng kiến thức chung (dễ bịa) | Nếu **chưa có công cụ nào chạy thành công**, agent bỏ câu trả lời đó, tự gọi `search_handbook(câu hỏi)` rồi cho mô hình trả lời lại (chỉ làm 1 lần). Câu xã giao ("xin chào", "cảm ơn", "bạn là ai?") được bỏ qua nhờ `is_small_talk()`. Tắt bằng `AGENT_AUTO_SEARCH=0`. |
-| Gọi công cụ **không tồn tại** hoặc sai tham số rồi trả lời luôn | Lần gọi đó nằm trong `tools_failed`, không được tính là có căn cứ, nên guardrail ở dòng trên vẫn kích hoạt. |
-| Gọi `list_documents` / `get_today` rồi trả lời một câu hỏi về quy định | Hai công cụ này nằm trong `NON_GROUNDING_TOOLS`: chúng không trả về nội dung quy định nên không được tính là có căn cứ, guardrail vẫn tự tra sổ tay. |
+| Gọi công cụ **không tồn tại** hoặc sai tham số | Lần gọi đó nằm trong `tools_failed`, lỗi được trả về dạng văn bản để mô hình tự sửa ở bước sau. |
 | **Tự bịa số liệu** khi gọi công cụ tính toán (bịa cả danh sách 19 điểm, tự đặt "năm 4", tự trừ 18 − 10 = 8) | `ungrounded_args()`: với `convert_grade`, `calculate_gpa`, `check_academic_warning`, mọi con số trong tham số phải xuất hiện trong câu hỏi, lịch sử hội thoại hoặc kết quả **công cụ tính toán** trước đó (kết quả tra cứu không tính, vì chứa đầy ngưỡng 0,8; 1,0; năm 2…). Hiểu cả "0,75" = 0.75 và "năm nhất", "học kỳ đầu" = 1. Số 0 luôn hợp lệ. Vi phạm thì **không chạy** công cụ, trả lỗi kèm danh sách số người dùng đã cho để mô hình gọi lại. |
 | Gọi `read_section` với `section_id` **tự nghĩ ra** (hỏi điều kiện học bổng thì gọi `read_section(123)` và đọc nhầm Điều về rèn luyện) | Chỉ cho đọc `section_id` đã xuất hiện trong kết quả `search_handbook` của câu hỏi này; ngược lại báo lỗi "gọi search_handbook trước". |
 | Bắt chước câu trả lời cũ trong lịch sử | Viết lại câu hỏi nối tiếp, không gửi lịch sử cho agent (Bước 1). `clean_answer()` bỏ dòng ghi chú nếu mô hình vẫn chép ra. |
@@ -365,6 +359,16 @@ Khi gặp câu hỏi tìm sai: thêm cặp từ vào `QUERY_SYNONYMS` (`rag_core
 
 Ý nghĩa của `tools_used` trong `evaluate.py` cũng đổi theo: giờ chỉ gồm các công cụ **chạy thành công**, nên "tỉ lệ chọn đúng công cụ" phản ánh sát thực tế hơn.
 
+### v3.2 – Gỡ guardrail tự tra sổ tay
+
+Đã xoá hẳn khỏi code (không phải tắt bằng biến môi trường): hằng `AUTO_SEARCH` và biến `AGENT_AUTO_SEARCH`, `NON_GROUNDING_TOOLS`, tham số `auto_search` của `Agent`, phương thức `_should_auto_search()` và nhánh tự gọi `search_handbook` trong `Agent.stream()`.
+
+Hành vi mới: khi mô hình trả lời bằng văn bản (không gọi công cụ) thì đó là **câu trả lời cuối**, agent không tự tra sổ tay nữa.
+
+- Mục **1** và mục **12** ở bảng v3.1 không còn áp dụng: hai mục này chỉ có ý nghĩa khi còn guardrail tự tra sổ tay. `tools_failed` và `tool_calls` (thêm ở mục 1) vẫn giữ.
+- Các guardrail khác giữ nguyên: `ungrounded_args`, `repair_warning_args`, chặn `read_section` với `section_id` lạ, chặn gọi lặp, `fix_undecided_warning`, `clean_answer`, `looks_not_vietnamese`. `is_small_talk()` vẫn giữ vì `condense_question` dùng.
+- Hệ quả: nhanh hơn ở những câu mô hình bỏ qua công cụ (bớt 1 lần tra cứu và 1 lần gọi LLM), nhưng Qwen 3B **có thể trả lời bằng kiến thức chung, không trích nguồn sổ tay**, ví dụ câu ngoài phạm vi hoặc câu mô hình tưởng là đã biết.
+
 ---
 
 ## 10. Kiểm thử
@@ -376,7 +380,7 @@ python -m pytest -q        # 109 test, không cần Ollama, không cần chỉ m
 
 | File | Kiểm tra gì |
 |---|---|
-| `tests/test_agent.py` | Registry sinh schema đúng, vòng lặp nhiều bước, guardrail (kể cả trường hợp gọi tool bịa tên), chặn gọi lặp, ép trả lời, lịch sử kèm `tool_calls`, nhận diện câu xã giao, công cụ tra cứu với `rag_core` giả |
+| `tests/test_agent.py` | Registry sinh schema đúng, vòng lặp nhiều bước, câu trả lời văn bản kết thúc vòng lặp (không tự tra sổ tay), gọi tool bịa tên ghi vào `tools_failed`, chặn gọi lặp, ép trả lời, lịch sử kèm `tool_calls`, viết lại câu hỏi nối tiếp, chặn số liệu bịa và `section_id` lạ, sửa tham số xét cảnh báo, ép trả lời tiếng Việt, nhận diện câu xã giao, công cụ tra cứu với `rag_core` giả |
 | `tests/test_rules.py` | Bảng quy đổi điểm, làm tròn half-up, GPA có trọng số, xếp loại, cảnh báo học vụ ba trạng thái, buộc thôi học, `safe_eval` chặn mã độc và kết quả quá lớn |
 | `tests/test_bm25.py` | Tách từ tiếng Việt (cặp âm tiết, bỏ từ để hỏi, chuẩn NFC), xếp hạng BM25, IDF, gộp RRF, các hàm đo của `evaluate.py` |
 | `tests/test_llm.py` | Client Ollama với server HTTP giả: chạy trọn một vòng có gọi tool, model không hỗ trợ tool, Ollama chưa bật |

@@ -14,9 +14,6 @@ hiển thị "agent đang làm gì" theo thời gian thực. Agent.run() chạy 
 về kết quả tổng hợp.
 
 Lớp "rào chắn" (guardrail) cho mô hình nhỏ:
-  - Nếu mô hình trả lời mà chưa có lần gọi công cụ nào THÀNH CÔNG (chưa gọi,
-    gọi tên tool không tồn tại, hoặc tool báo lỗi), agent tự tra sổ tay rồi cho
-    mô hình trả lời lại (tránh bịa từ kiến thức chung).
   - Chặn gọi lặp một tool với cùng tham số; giới hạn số bước; cắt bớt kết quả tool dài.
   - Nhận cả lời gọi tool bị in ra dạng văn bản (parse_text_tool_calls).
 """
@@ -41,16 +38,11 @@ MAX_CALLS_PER_STEP = 4
 MAX_TOOL_CHARS = 6000          # cắt kết quả tool trước khi gửi lại cho LLM
 HISTORY_TURNS = 3              # số lượt hỏi-đáp trước đó gửi kèm (cho câu hỏi nối tiếp)
 HISTORY_MAX_CHARS = 1500
-AUTO_SEARCH = os.getenv("AGENT_AUTO_SEARCH", "1") == "1"
 # Có lịch sử hội thoại thì viết lại câu hỏi thành câu đầy đủ rồi mới chạy agent (không gửi
 # lịch sử cho agent). Gửi thẳng lịch sử thì Qwen 3B bắt chước câu trả lời cũ: hỏi "xếp loại
 # xuất sắc" sau câu "7,8 quy ra thang 4" thì 3/3 lần chèn lại "7,8 = 3,5" vào câu trả lời.
 CONDENSE_QUESTION = os.getenv("AGENT_CONDENSE", "1") == "1"
 CONDENSE_ANSWER_CHARS = 300    # phần câu trả lời cũ đưa vào bước viết lại
-# Tool không cung cấp nội dung để trả lời -> gọi xong vẫn chưa tính là "có căn cứ".
-# (Qwen 3B từng gọi list_documents cho câu "Ban cán sự lớp có nhiệm vụ gì?" rồi bịa
-# câu trả lời từ danh sách tên văn bản.)
-NON_GROUNDING_TOOLS = frozenset({"list_documents", "get_today"})
 
 # Công cụ tính toán: mọi con số trong tham số phải có nguồn gốc (câu hỏi, lịch sử, kết quả
 # công cụ trước). Qwen 3B từng tự bịa cả danh sách 19 điểm cho câu "đăng ký 18 tín chỉ,
@@ -279,12 +271,11 @@ def _clean_condensed(text: str, question: str) -> str:
 
 class Agent:
     def __init__(self, llm: ChatModel, registry: ToolRegistry,
-                 max_steps: int = MAX_STEPS, auto_search: bool = AUTO_SEARCH,
+                 max_steps: int = MAX_STEPS,
                  system_prompt: str = SYSTEM_PROMPT, condense: bool = CONDENSE_QUESTION):
         self.llm = llm
         self.registry = registry
         self.max_steps = max_steps
-        self.auto_search = auto_search
         self.system_prompt = system_prompt
         self.condense = condense
 
@@ -314,12 +305,6 @@ class Agent:
         msgs.append({"role": "user", "content": question})
         return msgs
 
-    def _should_auto_search(self, question: str, grounded: bool, done: bool) -> bool:
-        """grounded = đã có ít nhất một tool chạy thành công trong câu hỏi này."""
-        return (self.auto_search and not done and not grounded
-                and "search_handbook" in self.registry
-                and not is_small_talk(question))
-
     # ------------------------------------------------------------
     def stream(self, question: str, history: list[dict] | None = None) -> Iterator[AgentEvent]:
         t0 = time.time()
@@ -346,7 +331,6 @@ class Agent:
         warning_state = "chưa gọi"           # bi_canh_bao của lần check_academic_warning cuối
         # văn bản làm "bằng chứng" cho tham số của công cụ tính toán
         evidence = [question, original] + [_transcript(history or [])]
-        auto_done = False
         answer = None
 
         for step in range(1, self.max_steps + 1):
@@ -357,20 +341,8 @@ class Agent:
             assistant_text = "" if (calls and not reply.tool_calls) else reply.content
 
             if not calls:
-                grounded = any(t not in NON_GROUNDING_TOOLS for t in tools_used)
-                if self._should_auto_search(question, grounded, auto_done):
-                    auto_done = True
-                    calls = [ToolCall("search_handbook", {"query": question})]
-                    assistant_text = ""    # bỏ câu trả lời chưa có căn cứ
-                    why = ("chưa gọi công cụ nào thành công" if tools_failed and not tools_used
-                           else "chưa tra sổ tay")
-                    yield AgentEvent("guardrail", {
-                        "step": step,
-                        "message": f"Mô hình định trả lời khi {why}, "
-                                   "agent tự động gọi search_handbook."})
-                else:
-                    answer = reply.content
-                    break
+                answer = reply.content
+                break
             elif assistant_text:
                 # Mô hình vừa "nghĩ" vừa gọi tool (một số model có in suy nghĩ ra)
                 yield AgentEvent("step", {"step": step, "thought": _short(assistant_text)})

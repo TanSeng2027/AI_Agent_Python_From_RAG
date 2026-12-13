@@ -312,5 +312,5 @@ Chi tiết đầy đủ: [`thong_tin_project/ai_agent.md`](thong_tin_project/ai_
 - 8 công cụ: `search_handbook`, `read_section`, `list_documents` (dùng lõi RAG), `convert_grade`, `calculate_gpa`, `check_academic_warning` (quy tắc Điều 10–12 sổ tay K50, viết bằng Python thuần nên luôn tính đúng), `calculator` (an toàn, không dùng `eval`), `get_today`.
 - Nhớ 3 lượt hỏi-đáp gần nhất để trả lời câu hỏi nối tiếp.
 - Endpoint mới: `GET /agent/tools`, `POST /agent/chat`, `POST /agent/stream` (NDJSON).
-- Biến môi trường mới: `AGENT_MODEL` (mặc định `qwen2.5:3b`; nên thử `qwen2.5:7b` nếu máy đủ mạnh), `AGENT_MAX_STEPS`, `AGENT_AUTO_SEARCH`, `AGENT_CONDENSE` (viết lại câu hỏi nối tiếp, mặc định bật).
+- Biến môi trường mới: `AGENT_MODEL` (mặc định `qwen2.5:3b`; nên thử `qwen2.5:7b` nếu máy đủ mạnh), `AGENT_MAX_STEPS`, `AGENT_CONDENSE` (viết lại câu hỏi nối tiếp, mặc định bật).
 - `rag_core.py` được tách thêm `gather_context()` (dùng chung cho RAG và agent), `get_section()`, `list_documents()`; hành vi của chế độ RAG không đổi.

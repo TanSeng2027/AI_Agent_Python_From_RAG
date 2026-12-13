@@ -31,8 +31,6 @@ flowchart TD
     L -- "tool_calls" --> T[ToolRegistry.execute<br/>kiểm tra tham số bằng Pydantic]
     T --> R[Kết quả tool<br/>role = tool]
     R --> L
-    L -- "trả lời luôn, chưa gọi tool nào" --> G[Guardrail: tự gọi search_handbook]
-    G --> R
     L -- "câu trả lời" --> A[Câu trả lời + các bước + nguồn]
     L -- "quá 6 bước" --> F[Ép trả lời bằng thông tin đã có] --> A
 ```
@@ -51,7 +49,6 @@ Qwen 2.5 3B gọi công cụ chưa thật ổn định, nên agent có thêm:
 
 | Vấn đề | Cách xử lý |
 |---|---|
-| Mô hình trả lời luôn bằng kiến thức chung (dễ bịa) | Nếu chưa có công cụ nào **chạy thành công** (kể cả khi mô hình gọi tool bịa tên hoặc sai tham số), agent **bỏ câu trả lời đó**, tự gọi `search_handbook(câu hỏi)` rồi cho mô hình trả lời lại. Tắt bằng `AGENT_AUTO_SEARCH=0`. Câu xã giao ("xin chào", "cảm ơn", "bạn là ai?") được bỏ qua. |
 | Thiếu dữ liệu mà mô hình kết luận "không bị cảnh báo" | `check_academic_warning` trả `bi_canh_bao = null` + `ket_luan` nêu phần còn thiếu; prompt yêu cầu hỏi lại. |
 | Mô hình in lời gọi tool ra văn bản (`<tool_call>{...}</tool_call>`) thay vì trả về `tool_calls` | `parse_text_tool_calls()` nhặt ra và chạy như bình thường. |
 | Gọi lặp một công cụ với cùng tham số | Không chạy lại, báo cho mô hình dùng kết quả cũ. |
@@ -146,7 +143,6 @@ Cần **Python 3.10 trở lên** (gói agent dùng cú pháp kiểu `float | str
 |---|---|---|
 | `AGENT_MODEL` | `qwen2.5:3b` | Model cho agent (phải hỗ trợ tool calling). Máy có ≥ 8 GB RAM trống nên thử `qwen2.5:7b`: gọi công cụ ổn định hơn rõ rệt |
 | `AGENT_MAX_STEPS` | `6` | Số lần gọi LLM tối đa trước khi ép trả lời |
-| `AGENT_AUTO_SEARCH` | `1` | `0` để tắt guardrail tự tra sổ tay |
 | `AGENT_CONDENSE` | `1` | Viết lại câu hỏi nối tiếp thành câu đầy đủ thay vì gửi lịch sử cho agent. `0` để gửi lịch sử như cũ |
 
 Chế độ RAG cũ vẫn giữ nguyên `qwen2.5:3b` cố định.
@@ -175,7 +171,7 @@ python -m pytest -q
 ## 8. Kịch bản demo gợi ý
 
 1. Chế độ **So sánh cả hai** với câu "Điểm trung bình bao nhiêu thì bị cảnh báo học vụ?" → nhắc lại vì sao cần RAG.
-2. Chuyển sang **AI Agent**, cùng câu hỏi → mở phần "Agent đã thực hiện…" để thấy agent tự gọi `search_handbook`.
+2. Chuyển sang **AI Agent**, cùng câu hỏi → mở phần "Agent đã thực hiện…" để thấy agent gọi `search_handbook`.
 3. Câu hỏi tính toán nhiều bước (ví dụ ở mục 1) → agent gọi `calculate_gpa` rồi `check_academic_warning`.
 4. Hỏi nối tiếp: "Nếu em là sinh viên năm 3 thì sao?" → agent dùng lại số liệu ở lượt trước.
-5. Câu ngoài phạm vi ("Giá vé xe buýt…") → agent tra sổ tay, không thấy, trả lời đúng câu từ chối.
+5. Câu ngoài phạm vi ("Giá vé xe buýt…") → agent tra sổ tay, không thấy, trả lời đúng câu từ chối. Từ v3.2 agent không còn bị ép tra sổ tay khi mô hình trả lời thẳng, nên Qwen 3B có thể trả lời bằng kiến thức chung: chạy thử câu này trước khi demo.

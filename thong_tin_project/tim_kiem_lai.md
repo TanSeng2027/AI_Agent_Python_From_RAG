@@ -163,7 +163,7 @@ Nếu ghi nhận cả các nguồn này thì hybrid đạt 6/7. File `questions.
 |---|---|---|
 | Điểm trung bình bao nhiêu thì bị cảnh báo học vụ? | ❌ "dưới 3,2" (lấy nhầm từ bảng xếp loại học lực) | ⚠️ Không còn số sai, nhưng chỉ nêu **một** trong các điểm của Điều 12 khoản 1 (xem mục 4.4) |
 | Khi nào thì bị đuổi học? | ❌ Nói về thời gian nghỉ học tạm thời | ✅ Đúng nguồn (Điều 31 khoản 4, rèn luyện yếu kém 2 lần), dẫn chiếu khoản 2 Điều 12 |
-| Ban cán sự lớp có nhiệm vụ gì? | ❌ Gọi nhầm `list_documents` rồi liệt kê tên văn bản | ⚠️ Guardrail bắt được và tự tra sổ tay, nhưng câu trả lời vẫn lẫn các đoạn "nhiệm vụ" của mục khác |
+| Ban cán sự lớp có nhiệm vụ gì? | ❌ Gọi nhầm `list_documents` rồi liệt kê tên văn bản | ⚠️ Guardrail bắt được và tự tra sổ tay, nhưng câu trả lời vẫn lẫn các đoạn "nhiệm vụ" của mục khác (đo khi còn guardrail tự tra sổ tay, đã gỡ ở v3.2) |
 
 ### 4.4. Câu trả lời thiếu ý: giới hạn của mô hình 3B
 
