@@ -1,0 +1,26 @@
+# Môi trường Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Bí mật / cấu hình máy riêng (mẫu nằm trong .env.example)
+.env
+
+# Sinh ra khi chạy, dựng lại được:
+# - chỉ mục vector ChromaDB (nút "Lập chỉ mục" trên giao diện / POST /index)
+chroma_db/
+# - bản sổ tay tải lên gần nhất, bị ghi đè mỗi lần lập chỉ mục, và file tạm khi đang lập
+data/so_tay.pdf
+data/*.uploading
+# - kết quả của evaluate.py và evaluate.py --compare
+results.csv
+retrieval_compare.csv
+
+# Editor / hệ điều hành
+.vscode/
+.idea/
+*.log
+Thumbs.db
+.DS_Store
