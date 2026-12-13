@@ -1,0 +1,44 @@
+question,expected_page,expected_section,phrasing
+Sinh viên được nghỉ học tạm thời trong những trường hợp nào?,25,QC đào tạo ĐH - Điều 16 khoản 1,trang_trong
+Thời gian học tập tối đa để hoàn thành khóa học là bao lâu?,10,QC đào tạo ĐH - Điều 3 khoản 6,trang_trong
+Một tín chỉ tương đương bao nhiêu giờ học?,8,QC đào tạo ĐH - Điều 2 khoản 1,trang_trong
+Mỗi học kỳ phải đăng ký tối thiểu bao nhiêu tín chỉ?,16,QC đào tạo ĐH - Điều 9 điểm e,trang_trong
+Điểm học phần được tính từ những điểm thành phần nào?,16,QC đào tạo ĐH - Điều 10 khoản 1a,trang_trong
+Vắng thi không có lý do chính đáng thì bị điểm gì?,18,QC đào tạo ĐH - Điều 10 điểm e,trang_trong
+Sinh viên bị buộc thôi học trong những trường hợp nào?,22;78,QC đào tạo ĐH - Điều 12 khoản 2 / QC CTSV - Điều 31 khoản 4,trang_trong
+Điều kiện để được công nhận tốt nghiệp là gì?,23,QC đào tạo ĐH - Điều 15 khoản 1,trang_trong
+Hạng tốt nghiệp bị giảm một mức trong trường hợp nào?,24,QC đào tạo ĐH - Điều 15 khoản 3,trang_trong
+Muốn học cùng lúc hai chương trình cần điều kiện gì?,28,QC đào tạo ĐH - Điều 19 khoản 2,trang_trong
+Sinh viên muốn chuyển ngành cần những điều kiện gì?,26,QC đào tạo ĐH - Điều 17 khoản 1,trang_trong
+Sinh viên thi hộ hoặc nhờ người thi hộ bị xử lý thế nào?,29,QC đào tạo ĐH - Điều 21 khoản 2,trang_trong
+Điều kiện để được xét học bổng khuyến khích học tập là gì?,71;72,QC CTSV - Điều 27 khoản 1,trang_trong
+Muốn được học bổng loại xuất sắc thì điểm rèn luyện phải đạt bao nhiêu?,73,QC CTSV - Điều 27 khoản 1 điểm đ,trang_trong
+Trình tự và thủ tục xét cấp học bổng gồm những bước nào?,73,QC CTSV - Điều 28,trang_trong
+Những đối tượng nào được miễn học phí?,153,Thông báo miễn giảm học phí - mục I,trang_trong
+Sinh viên có những quyền gì?,61;62,QC CTSV - Điều 8,trang_trong
+Sinh viên không được làm những hành vi nào?,63;64,QC CTSV - Điều 10,trang_trong
+Các hình thức kỷ luật sinh viên gồm những gì?,80;81,QC CTSV - Điều 34,trang_trong
+Khi nào sinh viên bị đình chỉ học tập có thời hạn?,81,QC CTSV - Điều 34 điểm c,trang_trong
+Kết quả rèn luyện được phân thành những loại nào?,94,QC rèn luyện - Điều 9,trang_trong
+Việc đánh giá kết quả rèn luyện được thực hiện vào thời gian nào?,98,QC rèn luyện - Điều 13,trang_trong
+Kết quả rèn luyện được sử dụng vào việc gì?,99,QC rèn luyện - Điều 14,trang_trong
+Chuẩn đầu ra ngoại ngữ để xét tốt nghiệp là gì?,111,QĐ ngoại ngữ - Điều 4,trang_trong
+Sinh viên ngoại trú có những nghĩa vụ gì?,117,QĐ ngoại trú - Điều 6,trang_trong
+Kết quả nghiên cứu khoa học có được chuyển đổi thành điểm học phần không?,131,QĐ NCKH - Điều 14,trang_trong
+Cố vấn học tập có nhiệm vụ gì?,85,QĐ cố vấn học tập - Điều 3,trang_trong
+Ban cán sự lớp sinh viên có nhiệm vụ gì?,70,QC CTSV - Điều 24 khoản 3,trang_trong
+Sinh viên sư phạm được hỗ trợ chi phí sinh hoạt bao nhiêu mỗi tháng?,144,Nghị định hỗ trợ SV sư phạm - Điều 4,trang_trong
+Khi nào sinh viên sư phạm phải bồi hoàn kinh phí hỗ trợ?,145,Nghị định hỗ trợ SV sư phạm - Điều 6,trang_trong
+Quy định về trang phục của người học khi đến trường như thế nào?,137,QĐ quy tắc ứng xử - Điều 12,trang_trong
+Sinh viên cần ứng xử thế nào trên mạng xã hội?,138,QĐ quy tắc ứng xử - Điều 16,trang_trong
+Điểm chữ C+ tương ứng với khoảng điểm thang 10 nào?,18,QC đào tạo ĐH - Điều 10 khoản 2,trang_trong
+Sinh viên được khen thưởng theo những hình thức nào?,78,QC CTSV - Điều 32,trang_trong
+Muốn rút bớt học phần đã đăng ký thì phải làm thế nào?,16,QC đào tạo ĐH - Điều 9 điểm đ,trang_trong
+Muốn được tiếp nhận trở lại học sau thời gian nghỉ học tạm thời thì phải làm gì?,26,QC đào tạo ĐH - Điều 16 khoản 3 điểm c,trang_trong
+Khi nào thì bị đuổi học?,22;78,QC đào tạo ĐH - Điều 12 khoản 2 / QC CTSV - Điều 31 khoản 4,doi_thuong
+Bị cảnh báo học vụ khi nào?,21,QC đào tạo ĐH - Điều 12 khoản 1,doi_thuong
+Rớt môn nhiều thì có bị cảnh báo không?,21,QC đào tạo ĐH - Điều 12 khoản 1 điểm a,doi_thuong
+Nợ môn bao nhiêu tín chỉ thì bị cảnh báo?,21,QC đào tạo ĐH - Điều 12 khoản 1 điểm a,doi_thuong
+GPA bao nhiêu thì được học bổng loại giỏi?,73,QC CTSV - Điều 27 khoản 1 điểm đ,doi_thuong
+Học sư phạm được nhà nước cho bao nhiêu tiền mỗi tháng?,144,Nghị định hỗ trợ SV sư phạm - Điều 4,doi_thuong
+Học mấy năm thì hết hạn không được học nữa?,10,QC đào tạo ĐH - Điều 3 khoản 6,doi_thuong
